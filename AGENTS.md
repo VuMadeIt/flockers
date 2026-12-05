@@ -1,100 +1,91 @@
 # AGENTS.md
 
-How we build Flockers (Squad Swap) for HackAI with three people working at the same time. Every person, and every coding agent they run, reads this before touching the repo.
+Shared rules for building Flockers (Squad Swap) with three people at the same time. Every person, and every coding agent they run, reads this file first, then their own file:
 
-## The product in one paragraph
+| Person | GitHub | Their file | Builds |
+|---|---|---|---|
+| Lucas | [@VuMadeIt](https://github.com/VuMadeIt) | [agents/lucas.md](agents/lucas.md) | The quiz, the ElevenLabs chat, the look (UI kit, lighting, sound) |
+| Wajeeh | [@wajeeh-alam](https://github.com/wajeeh-alam) | [agents/wajeeh.md](agents/wajeeh.md) | Squads, invites, matching, the weekly drop, voting |
+| James | [@jameshjs](https://github.com/jameshjs) | [agents/james.md](agents/james.md) | Auth, database, meetups (venue, activity, time), group chat, safety |
 
-Two friend groups meet each other instead of one person meeting one person. Three friends sign up as a squad. Nobody fills out a profile: each person takes a short quiz, then has a quick back-and-forth voice chat with our ElevenLabs agent, like trydateme. We look at who you already know on Instagram and only match you with squads that are a friend or two away from you, never complete strangers. That's the HackAI theme: reaching new people through the people you already know. Both squads say yes, the app picks a venue, an activity and a time, and a group chat opens. It works for **dating**, **friends** and **club** recruiting.
+To start your agent: "Read AGENTS.md and agents/<your name>.md, then do the next unchecked task."
 
-## Team
+## The product
 
-| Person | GitHub | Lane |
-|---|---|---|
-| Lucas | [@VuMadeIt](https://github.com/VuMadeIt) | A. Onboarding + look |
-| Wajeeh | [@wajeeh-alam](https://github.com/wajeeh-alam) | B. Social graph + matching |
-| James | [@jameshjs](https://github.com/jameshjs) | C. Invites, meetups + chat |
+Instead of one person meeting one person, two friend groups meet each other. Three friends sign up as a squad, and the app finds a squad that fits, picks a venue and a shared activity, and opens a group chat. Meeting is less awkward with your friends there. It works for **dating**, **friends** and **club** recruiting.
 
-Each of us owns a whole feature, front to back. Build the frontend yourself, since that's what judges see. Hand the backend to coding agents and review what they write.
+What we match on, in order of weight:
+
+1. **The quiz**, Date Drop style. Each person answers questions, says which answers they'd be happy with from someone else, and how much each one matters.
+2. **The ElevenLabs chat.** A 2 to 3 minute back-and-forth with our agent, by voice or by typing. It picks up what a quiz can't: interests, vibe, ideal hangout, dealbreakers.
+3. **Overlapping social circles.** A friend or two in common inside the app is a small bonus.
+4. **Free time.** Both squads need a shared evening, or there's no match.
+
+Matches drop once a week, like Date Drop. Every squad in the pool gets its one match at the same time.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript, deployed on Vercel. A mobile-friendly web app, no native app.
+- Next.js (App Router) + TypeScript on Vercel. A mobile-friendly web app, no native app.
 - Supabase: Postgres, auth (email magic link), storage for photos, realtime for chat
-- ElevenLabs Agents for the voice chat, using `@elevenlabs/react` in the browser
-- HikerAPI for Instagram followers, following and public bios. Apify is the fallback if HikerAPI is missing data.
-- Claude (Anthropic TypeScript SDK) for one short rerank of the best candidate squads. That's the only LLM call we make ourselves.
+- ElevenLabs Agents for the chat, using `@elevenlabs/react` (voice and text-only)
 - Google Places API for venues
 - Vitest for unit tests, Playwright for one end-to-end happy path
-- 2D only, no 3D. CSS, SVG and Framer Motion for animation, Howler.js for sound.
+- 2D only. CSS, SVG and Framer Motion for animation, Howler.js for sound.
+- No other AI. The ElevenLabs agent is the only model we pay for. Matching, venues and activities are plain code, lists and templates.
 
-## Who owns what
+## Who can touch what
 
-You can read anything, but only change files in your own lane. If you need something changed in someone else's lane, ask them or open a PR and tag them.
-
-| Lane | Owns | Folders |
-|---|---|---|
-| A. Onboarding + look (Lucas) | The quiz, the ElevenLabs voice agent, the "here's what we heard" screen, the profile, creating a squad, the design system, lighting and sound | `app/(onboarding)/`, `src/onboarding/`, `agent/`, `app/api/elevenlabs/`, `src/lib/ui/`, `public/sfx/` |
-| B. Social graph + matching (Wajeeh) | Connecting Instagram, finding mutual follows, confirming real friends, the matching pool, scoring, the Claude rerank, the match card, voting, ratings after a meetup | `app/(match)/`, `src/graph/`, `src/matching/`, `app/api/graph/` |
-| C. Invites, meetups + chat (James) | Auth, the database schema, squad invite links that work before you sign up, picking a venue, activity and time, confirming, realtime chat, reminders, safety | `app/(invite)/`, `app/(meetup)/`, `src/invites/`, `src/meetups/`, `supabase/migrations/` |
+You can read anything, but only change your own folders (listed in your file). If you need something changed elsewhere, ask the owner or open a PR and tag them.
 
 Shared, changed only by a PR that all three approve:
 
 - `src/types/` (the contracts below)
 - `src/lib/db.ts`, `src/lib/auth.ts`
-- `app/layout.tsx`, `package.json`
+- `app/layout.tsx`, `package.json`, this file
 
-James owns the schema. Lucas and Wajeeh send their table changes to him as a migration in a PR, so we never have two migrations fighting. Lucas owns the UI kit in `src/lib/ui/`; everyone uses it instead of styling things from scratch.
+James owns the schema: send him table changes as a migration in a PR. Lucas owns the UI kit in `src/lib/ui/`: use it instead of styling from scratch.
 
 ## Repo layout
 
 ```
 app/
-  (onboarding)/    A: /quiz, /call, /profile, /squad/new, /squad/[id]
-  (match)/         B: /connect (Instagram), /match, /match/[id], /rate/[meetupId]
-  (invite)/        C: /i/[code] (join a squad from a link), /signup
-  (meetup)/        C: /meetup/[id], /meetup/[id]/chat
-  api/elevenlabs/  A: signed-url/ (starts a call), webhook/ (post-call results)
-  api/graph/       B: import/ (pull Instagram data), match/ (run matching)
+  (onboarding)/    Lucas: /quiz, /chat, /profile
+  (squads)/        Wajeeh: /squad/new, /squad/[id], /i/[code] (join from invite), /match, /match/[id]
+  (meetup)/        James: /signup, /meetup/[id], /meetup/[id]/chat, /rate/[meetupId]
+  api/elevenlabs/  Lucas: signed-url/, webhook/
+  api/drop/        Wajeeh: runs the weekly match drop
   layout.tsx       shared
 src/
-  types/           shared contracts, see below
-  lib/             shared db client and auth; ui/ is A's design system
-  onboarding/      A: quiz questions, call handling, profile building
-  graph/           B: HikerAPI + Apify clients, mutual follows, cache
-  matching/        B: scoring, rerank, pool
-  invites/         C
-  meetups/         C
+  types/           shared contracts
+  lib/             shared db and auth; ui/ is Lucas's UI kit
+  onboarding/      Lucas
+  squads/          Wajeeh
+  matching/        Wajeeh
+  meetups/         James
   mocks/           fake members, squads, matches and meetups so nobody waits on anybody
-agent/             A: the ElevenLabs agent's prompt, first message and data collection fields, checked in
-public/sfx/        A: sound effects
+agent/             Lucas: the ElevenLabs agent's prompt, first message, data collection fields
+public/sfx/        Lucas
 supabase/
-  migrations/      C
-tests/
-  e2e/             one full flow, shared
+  migrations/      James
+tests/e2e/         shared
+agents/            one file per person
 ```
 
 ## Contracts (write these first, together)
 
-These types and functions are how the three lanes talk to each other. We agree on them in the first hour and put them in `src/types/`. After that, each lane builds against `src/mocks/` and we swap in the real thing when it's ready.
+Agree on these in the first hour and put them in `src/types/index.ts`. Then everyone builds against `src/mocks/` until the real function exists.
 
 ```ts
-// src/types/index.ts
 export type Mode = "dating" | "friends" | "club";
 
-export interface Member {
-  id: string;
-  name: string;                 // first name only, ever, to other squads
-  age: number;
-  photoUrl: string;
-  instagram?: string;           // handle, only if they connected it
-  friendIds: string[];          // confirmed friends (Member ids or ExternalProfile ids)
-  quiz: QuizAnswers;
-  call?: CallProfile;           // missing until they've done the voice chat
+export interface QuizAnswer {
+  questionId: string;           // questions live in src/onboarding/quiz.ts
+  mine: string;                 // optionId I picked
+  accept: string[];             // optionIds I'd be happy with from someone else
+  weight: 0 | 1 | 5 | 25;       // doesn't matter, a little, somewhat, a lot
 }
 
-export type QuizAnswers = Record<string, string>;   // questionId -> optionId, questions in src/onboarding/quiz.ts
-
-export interface CallProfile {
+export interface ChatProfile {
   conversationId: string;       // ElevenLabs conversation id
   interests: string[];          // mapped onto the fixed list in src/lib/interests.ts
   vibe: "chill" | "loud" | "mix";
@@ -103,19 +94,14 @@ export interface CallProfile {
   approvedByMember: boolean;    // they saw "here's what we heard" and said it's right
 }
 
-// Someone we know about from Instagram who may not be on Flockers yet
-export interface ExternalProfile {
+export interface Member {
   id: string;
-  platform: "instagram";
-  username: string;
-  bio?: string;
-  fetchedAt: string;
-}
-
-export interface SocialEdge {
-  fromId: string;
-  toId: string;
-  kind: "mutual_follow" | "confirmed_friend";   // a mutual follow is a guess, a confirmed friend is real
+  firstName: string;            // only the first name is ever shown to other squads
+  age: number;
+  photoUrl: string;
+  friendIds: string[];          // other members they know in the app
+  quiz: QuizAnswer[];
+  chat?: ChatProfile;           // missing until they've done the chat
 }
 
 export interface Squad {
@@ -123,9 +109,9 @@ export interface Squad {
   name: string;
   mode: Mode;
   city: string;
-  members: Member[];            // 2 to 4, usually 3
+  memberIds: string[];          // 2 to 4, usually 3
   clubName?: string;            // only for mode "club"
-  availability: TimeSlot[];     // when the whole squad is free
+  availability: TimeSlot[];     // evenings the whole squad is free
   status: "forming" | "ready" | "matched" | "paused";
 }
 
@@ -133,11 +119,11 @@ export interface TimeSlot { start: string; end: string }   // ISO strings
 
 export interface Match {
   id: string;
+  dropId: string;               // which weekly drop it came from
   squadA: string;
   squadB: string;
   score: number;                // 0 to 100
-  reasons: string[];            // "You both love bouldering", "Sam knows both of you"
-  mutualFriends: string[];      // who connects the two squads
+  reasons: string[];            // "You all said Sunday brunch is sacred", "Sam knows both of you"
   votes: Record<string, "yes" | "no">;   // memberId -> vote
   status: "proposed" | "accepted" | "declined" | "expired";
 }
@@ -153,78 +139,21 @@ export interface Meetup {
 }
 ```
 
-Functions each lane exposes to the others:
+Functions each person exposes:
 
-| From | Function | Used by |
+| Owner | Function | Used by |
 |---|---|---|
-| A | `getMember(id): Promise<Member>` | B, C |
-| A | `isOnboarded(memberId): Promise<boolean>` (quiz done, call approved) | B (a squad is only `ready` when everyone is onboarded) |
-| A | `getSquad(id): Promise<Squad>` | B, C |
-| B | `getReadySquads(mode, city): Promise<Squad[]>` | B |
-| B | `mutualFriends(squadA, squadB): Promise<string[]>` | B, C (the chat shows who you have in common) |
-| B | `findMatchFor(squadId): Promise<Match \| null>` | A (squad home) |
-| B | `onMatchAccepted(match)` calls C's `planMeetup` | C |
-| C | `createInvite(squadId): Promise<{ url: string }>` | A (squad screen) |
-| C | `planMeetup(match: Match): Promise<Meetup>` | B |
-| C | `getMeetup(id): Promise<Meetup>` | A, B (rating screen) |
+| Lucas | `getMember(id): Promise<Member>` | Wajeeh, James |
+| Lucas | `isOnboarded(memberId): Promise<boolean>` (quiz done, chat approved) | Wajeeh |
+| Wajeeh | `getSquad(id): Promise<Squad>` | Lucas, James |
+| Wajeeh | `getCurrentMatch(squadId): Promise<Match \| null>` | Lucas (squad home), James |
+| Wajeeh | calls `planMeetup(match)` when a match is accepted | James |
+| James | `planMeetup(match: Match): Promise<Meetup>` | Wajeeh |
+| James | `getMeetup(id): Promise<Meetup>` | Wajeeh (rating feeds next drop) |
 
-## How onboarding works (lane A)
+The full flow we demo: three friends join from one invite link, each does the quiz and the chat, the drop runs, they get a squad, 2 of 3 vote yes on both sides, a venue, activity and time show up, both squads confirm, the group chat opens.
 
-1. **Join.** You either start a squad or open a friend's invite link (lane C). The link works before you have an account, so nobody has to download anything.
-2. **Quiz.** About 10 quick this-or-that questions, one per screen, tap to answer ("Night in or night out?", "Plan everything or wing it?"). Under a minute.
-3. **Voice chat.** Tap the mic and talk with our ElevenLabs agent for 2 to 3 minutes. It already knows your name and quiz answers (passed in as dynamic variables), so it doesn't repeat them. It asks what the quiz can't: what a good night out looks like, what you're into lately, what you'd hate. Short turns, casual, and you can interrupt it.
-4. **Here's what we heard.** The post-call webhook gives us the agent's data collection results. We turn them into a `CallProfile`, show it back as a few chips and one line, and you fix anything wrong before it counts.
-5. **Connect Instagram** (lane B), then pick a mode and you're in the pool.
-
-Notes:
-
-- The browser never sees our API key. `app/api/elevenlabs/signed-url` gets a signed URL for our agent, and the client starts the session with it through `useConversation`.
-- Check the webhook signature with `ELEVENLABS_WEBHOOK_SECRET` before trusting anything in it.
-- Max call length is 3 minutes, to keep costs down.
-- The agent's prompt, first message and data collection fields live in `agent/` as plain files. If you change the agent in the ElevenLabs dashboard, update these files in the same PR.
-- Only the member can see their own transcript. The other squad sees chips, never the transcript or audio.
-- Always offer "type instead" for people who can't talk out loud right now.
-
-## How the social graph works (lane B)
-
-The point is to only match squads that are connected through people they already know.
-
-1. A member enters their Instagram handle. HikerAPI pulls their followers and following. Mutual follows are "people you might know".
-2. They tick which of those they actually know. Only ticked people become `confirmed_friend` edges. A mutual follow alone is a guess.
-3. Two squads are connected if any member of one has a confirmed friend or mutual follow on the other side, or if they share a friend in common. Never go further than 2 steps (friend of a friend).
-4. If someone's account is private or the data comes back thin, fall back to Apify, then to friends they add by hand.
-
-Limits, so a demo doesn't cost us a fortune:
-
-- At most 3 friends' networks explored per member, picked by how well they overlap with the squad's interests.
-- Cache every Instagram response for 24 hours in Supabase. Never fetch the same account twice in a day.
-- Seed the demo with cached data from the three of us and a few friends who said yes. The live demo never depends on a fresh API call.
-- Only use public data, only for people who connected their own account or who are 1 step from someone who did. Don't guess anything sensitive (religion, health, sexuality) from posts. Delete someone's data when they ask.
-- The other squad never sees anyone's Instagram handle until both squads say yes.
-
-## How matching works (lane B)
-
-- Only squads with `status: "ready"`, the same `mode`, the same `city`, and at least one friend in common can match. No total strangers.
-- Score out of 100:
-  - Shared interests across both squads (from the quiz and the call): up to 30.
-  - Quiz answers: how often members on each side picked the same option, plus `vibe` from the call. Up to 25.
-  - Mutual friends: 1 to 3 in common scores best. More than 5 means they basically know each other already. In dating mode, skip any pair where someone is already a confirmed friend of someone on the other side. Up to 25.
-  - Overlapping free time: up to 20. No overlap at all means no match.
-  - Any `dealbreakers` hit on the other side removes the match.
-- Take the top 5 by score and send them to Claude once, with the scores, interests and call chips. It picks the best one and writes one casual line on why ("You're all climbers and Sam knows both of you"). Cache that per squad pair. If the call fails, use the top score and a template line.
-- Club mode: one side has `clubName`, the other side doesn't. Two clubs don't get matched.
-- A squad sees one match at a time. A match goes through when a majority of each squad votes yes (2 of 3). Unanswered matches expire after 48 hours.
-- Never show a squad they've already met or passed on in the last 30 days.
-
-## How meetups work (lane C)
-
-- Venue: search Google Places near the midpoint of both squads, filtered by the activity type, open at the chosen time, rated 4.0 or higher. Cache results per city and category.
-- Activity: pick from a list in `src/meetups/activities.ts` keyed by shared interests and mode (dating leans to bars, cafes and games; friends leans to climbing, bowling, food; club leans to campus spots and casual food). No LLM.
-- Time: first slot where both squads are free for at least 2 hours.
-- Both squads confirm, then the shared chat opens with the mutual friends shown at the top. Reminder the day before and 2 hours before.
-- Safety ships with v1: report and block on every person, and "share my meetup with a friend" which sends the venue and time to someone outside the app.
-
-## Look and feel (lane A sets it, everyone follows it)
+## Look and feel (Lucas sets it, everyone follows it)
 
 2D, cozy and warm, like a small hand-drawn world rather than a dating app. References: Animal Crossing's softness, playful hand-drawn characters, a lake at sunset. Keep the UI around it minimal: a narrow left rail, panels that slide in, lots of breathing room.
 
@@ -259,42 +188,28 @@ Sound matters too (Howler.js, files in `public/sfx/`):
 
 Motion: things ease in, nothing snaps. Respect `prefers-reduced-motion` by turning off pulses and bounces.
 
-## Plan
-
-| Step | A. Lucas | B. Wajeeh | C. James |
-|---|---|---|---|
-| 0. Together (first hour) | Design tokens, UI kit skeleton | Write `src/types/` and `src/mocks/` | Next.js + Supabase scaffold, auth, first migration |
-| 1. Build against mocks | Quiz screens, ElevenLabs agent set up, call screen with signed URL | Test HikerAPI on our 3 accounts first (does it return full lists and bios?), then the import + cache | Invite links, join-from-link page, squad screen data |
-| 2. Wire up | Post-call webhook, "here's what we heard", squad creation | Friend confirmation, `scoreSquads` with tests, Claude rerank, match card, voting | Venue search, time picker, confirm, realtime chat |
-| 3. Polish + demo | Lighting, sound, motion, type-instead fallback | Seed cached graph data, rating feeds the score | Reminders, report/block, share-with-a-friend |
-
-Demo flow we test end to end: three friends join from one invite link, each does the quiz and a voice chat, they connect Instagram, get matched with a squad they share a friend with, 2 of 3 vote yes on both sides, a venue and time show up, both squads confirm, chat opens.
-
-For the pitch: show the voice chat live, show the moment the match arrives with who you have in common, and end on the meetup card.
-
 ## Git rules
 
-- Branch per feature, prefixed with your lane: `a/quiz-screens`, `b/hikerapi-import`, `c/invite-links`.
-- Commit small and often. One idea per commit, written as what it does: "Score mutual friends", not "updates".
-- Open a PR into `main` for every branch. Someone from another lane reviews it. Keep PRs under about 300 lines.
+- Branch per feature, prefixed with your name: `lucas/quiz-screens`, `wajeeh/score-quiz`, `james/venue-search`.
+- Commit small and often. One idea per commit, written as what it does: "Score quiz answers", not "updates".
+- Open a PR into `main` for every branch. Someone else reviews it. Keep PRs under about 300 lines.
 - Never push straight to `main`, never force-push a shared branch.
-- Pull `main` before you start each day and before opening a PR.
-- Changes to `src/types/`, `src/lib/db.ts`, `src/lib/auth.ts` or `package.json` need all three to approve.
+- Pull `main` before you start and before opening a PR.
 
 ## Rules for coding agents
 
-If you're an AI agent working in this repo (Claude Code reads this too, so a `CLAUDE.md` symlink points here):
+If you're an AI agent working in this repo (`CLAUDE.md` points here too):
 
-1. Ask which lane you're working in if the task doesn't say. Stay inside that lane's folders.
-2. Don't change `src/types/` or someone else's lane. If you need to, stop and say what you'd change and why.
-3. Build against `src/mocks/` until the real function exists. Don't stub another lane's code inside your own folder.
-4. AI calls are limited to the ElevenLabs agent and the single Claude rerank in matching. No other LLM calls. Use scoring code, lists and templates.
-5. Every scoring rule, every API limit and every exported function gets a Vitest test. Run `npm test` and `npm run lint` before you commit.
-6. Respect the social graph limits above. Any new HikerAPI or Apify call goes through the cache in `src/graph/`.
-7. Use the tokens and components in `src/lib/ui/`. No new colours, fonts or shadows without Lucas.
-8. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
-9. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
-10. Never show a member's last name, Instagram handle, exact location or phone number to the other squad before both sides say yes, and never their location or phone number at all.
+1. Read your person's file in `agents/`. If you don't know whose work this is, ask before changing anything.
+2. Only change that person's folders. Don't change `src/types/` or someone else's folders. If you need to, stop and say what you'd change and why.
+3. Build against `src/mocks/` until the real function exists. Don't copy someone else's code into your folder.
+4. The ElevenLabs agent is the only AI. No other LLM calls anywhere.
+5. Every scoring rule and every exported function gets a Vitest test. Run `npm test` and `npm run lint` before you commit.
+6. Use the tokens and components in `src/lib/ui/`. No new colours, fonts or shadows without Lucas.
+7. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
+8. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
+9. Never show a member's last name, exact location or phone number to the other squad.
+10. When you finish a task in your person's file, tick it off in the same PR.
 
 ## Env vars
 
@@ -305,15 +220,12 @@ SUPABASE_SERVICE_ROLE_KEY=
 ELEVENLABS_API_KEY=
 ELEVENLABS_AGENT_ID=
 ELEVENLABS_WEBHOOK_SECRET=
-HIKERAPI_KEY=
-APIFY_TOKEN=
-ANTHROPIC_API_KEY=
 GOOGLE_PLACES_API_KEY=
 ```
 
 ## Open questions
 
-- Do squads get little characters in the 2D world? If so, what are they?
 - Which city we seed for the demo.
 - Which ElevenLabs voice, and does the agent have a name and personality?
+- Which day and time the weekly drop goes out.
 - Do we allow squads of 2 and 4, or exactly 3?
