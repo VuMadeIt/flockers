@@ -226,7 +226,7 @@ Limits, so a demo doesn't cost us a fortune:
 
 ## Look and feel (lane A sets it, everyone follows it)
 
-2D, cozy and warm, like a small hand-drawn world rather than a dating app. References: Animal Crossing's softness, Untitled Goose Game's playful characters, a lake at sunset. Keep the UI around it minimal: a narrow left rail, panels that slide in, lots of breathing room.
+2D, cozy and warm, like a small hand-drawn world rather than a dating app. References: Animal Crossing's softness, playful hand-drawn characters, a lake at sunset. Keep the UI around it minimal: a narrow left rail, panels that slide in, lots of breathing room.
 
 Palette (tokens in `src/lib/ui/tokens.ts`, never hard-code a hex anywhere else):
 
@@ -313,7 +313,7 @@ GOOGLE_PLACES_API_KEY=
 
 ## Open questions
 
-- Is the mascot still a goose? If so, each squad could show up as its own little flock, which fits the name.
+- Do squads get little characters in the 2D world? If so, what are they?
 - Which city we seed for the demo.
 - Which ElevenLabs voice, and does the agent have a name and personality?
 - Do we allow squads of 2 and 4, or exactly 3?
