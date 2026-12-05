@@ -35,15 +35,15 @@ Squads can look for a match whenever they want. Tap "Find a squad" and you get t
 
 ## Who can touch what
 
-You can read anything, but only change your own folders (listed in your file). If you need something changed elsewhere, ask the owner or open a PR and tag them.
+You can read anything, but only change your own folders (listed in your file). If you need something changed elsewhere, ask the owner in the group chat.
 
-Shared, changed only by a PR that all three approve:
+Shared, changed only after all three agree in the group chat:
 
 - `src/types/` (the contracts below)
 - `src/lib/db.ts`, `src/lib/auth.ts`
 - `app/layout.tsx`, `package.json`, this file
 
-James owns the schema: send him table changes as a migration in a PR. Lucas owns the UI kit in `src/lib/ui/`: use it instead of styling from scratch.
+James owns the schema: send him table changes as a migration file and he commits it. Lucas owns the UI kit in `src/lib/ui/`: use it instead of styling from scratch.
 
 ## Repo layout
 
@@ -189,11 +189,14 @@ Motion: things ease in, nothing snaps. Respect `prefers-reduced-motion` by turni
 
 ## Git rules
 
-- Branch per feature, prefixed with your name: `lucas/quiz-screens`, `wajeeh/score-quiz`, `james/venue-search`.
-- Commit small and often. One idea per commit, written as what it does: "Score quiz answers", not "updates".
-- Open a PR into `main` for every branch. Someone else reviews it. Keep PRs under about 300 lines.
-- Never push straight to `main`, never force-push a shared branch.
-- Pull `main` before you start and before opening a PR.
+We all work on one branch: `main`. No feature branches, no PRs.
+
+- Commit for every step. One idea per commit, written as what it does: "Score quiz answers", not "updates".
+- Commit with your own name and the email on your GitHub account (`git config user.email`), so every commit shows up as yours on GitHub.
+- Pull before you start and before every push: `git pull --rebase origin main`, then `git push origin main`.
+- If the rebase hits a conflict in someone else's folder, stop and ask them. Don't resolve it for them.
+- Never force-push, and never rewrite commits that are already on `main`.
+- Keep `main` working: run `npm test` and `npm run lint` before you push.
 
 ## Rules for coding agents
 
@@ -208,7 +211,7 @@ If you're an AI agent working in this repo (`CLAUDE.md` points here too):
 7. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
 8. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
 9. Never show a member's last name, exact location or phone number to the other squad.
-10. When you finish a task in your person's file, tick it off in the same PR.
+10. When you finish a task in your person's file, tick it off in the same commit.
 
 ## Env vars
 

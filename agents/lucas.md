@@ -31,7 +31,7 @@ Read [AGENTS.md](../AGENTS.md) first. This file is everything Lucas (and Lucas's
 - The browser never sees our API key: `app/api/elevenlabs/signed-url` gets a signed URL and the client starts the session with `useConversation`.
 - The post-call webhook (`app/api/elevenlabs/webhook`) checks the signature with `ELEVENLABS_WEBHOOK_SECRET`, reads the agent's data collection results and saves a `ChatProfile`.
 - "Here's what we heard": show the profile back as a few chips and one line. The member fixes anything wrong, then `approvedByMember` flips to true.
-- Keep the prompt, first message and data collection fields in `agent/` as plain files. If you change the agent in the dashboard, update these in the same PR.
+- Keep the prompt, first message and data collection fields in `agent/` as plain files. If you change the agent in the dashboard, update these in the same commit.
 - Only the member can see their own transcript.
 
 ## The look
