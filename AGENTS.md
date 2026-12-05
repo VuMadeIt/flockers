@@ -223,3 +223,97 @@ Limits, so a demo doesn't cost us a fortune:
 - Time: first slot where both squads are free for at least 2 hours.
 - Both squads confirm, then the shared chat opens with the mutual friends shown at the top. Reminder the day before and 2 hours before.
 - Safety ships with v1: report and block on every person, and "share my meetup with a friend" which sends the venue and time to someone outside the app.
+
+## Look and feel (lane A sets it, everyone follows it)
+
+2D, cozy and warm, like a small hand-drawn world rather than a dating app. References: Animal Crossing's softness, Untitled Goose Game's playful characters, a lake at sunset. Keep the UI around it minimal: a narrow left rail, panels that slide in, lots of breathing room.
+
+Palette (tokens in `src/lib/ui/tokens.ts`, never hard-code a hex anywhere else):
+
+| Token | Hex | Use |
+|---|---|---|
+| `cream` | `#F6F0E3` | Page background, cards |
+| `apricot` | `#F2B99A` | Primary buttons, highlights |
+| `rose` | `#DDA7A9` | Dating mode, hearts, votes |
+| `lavender` | `#B6AECF` | Friends mode, secondary surfaces |
+| `teal` | `#78A9AD` | Club mode, links, active states |
+| `deep` | `#527C8D` | Text on light backgrounds, headers |
+| `sage` | `#A3B99A` | Success, "ready" states |
+| `moss` | `#718B70` | Borders, quiet text |
+
+Lighting matters. Treat every screen like the same sunset:
+
+- Background is a soft gradient from apricot at the top to lavender at the bottom, with a faint warm glow behind whatever's important.
+- Light always comes from the top right. Shadows fall bottom left, soft and tinted (`deep` at low opacity), never pure black.
+- Characters and cards get a thin warm rim of light on their top-right edge.
+- When the voice agent is listening, the glow behind it gently pulses with the audio level.
+- A match arriving brightens the whole scene for a moment, like the sun coming out.
+
+Sound matters too (Howler.js, files in `public/sfx/`):
+
+- A soft tap on every quiz answer, a little pop when a chip appears on "here's what we heard".
+- A friendly chime when the agent starts and stops listening.
+- A happy two-note sound when a match arrives, and a softer one when someone votes yes.
+- A mute toggle in the corner that's remembered, and sound stays off until the first tap (browsers block autoplay anyway).
+- Keep every sound under a second and quiet. Nothing that would embarrass someone in a lecture hall.
+
+Motion: things ease in, nothing snaps. Respect `prefers-reduced-motion` by turning off pulses and bounces.
+
+## Plan
+
+| Step | A. Lucas | B. Wajeeh | C. James |
+|---|---|---|---|
+| 0. Together (first hour) | Design tokens, UI kit skeleton | Write `src/types/` and `src/mocks/` | Next.js + Supabase scaffold, auth, first migration |
+| 1. Build against mocks | Quiz screens, ElevenLabs agent set up, call screen with signed URL | Test HikerAPI on our 3 accounts first (does it return full lists and bios?), then the import + cache | Invite links, join-from-link page, squad screen data |
+| 2. Wire up | Post-call webhook, "here's what we heard", squad creation | Friend confirmation, `scoreSquads` with tests, Claude rerank, match card, voting | Venue search, time picker, confirm, realtime chat |
+| 3. Polish + demo | Lighting, sound, motion, type-instead fallback | Seed cached graph data, rating feeds the score | Reminders, report/block, share-with-a-friend |
+
+Demo flow we test end to end: three friends join from one invite link, each does the quiz and a voice chat, they connect Instagram, get matched with a squad they share a friend with, 2 of 3 vote yes on both sides, a venue and time show up, both squads confirm, chat opens.
+
+For the pitch: show the voice chat live, show the moment the match arrives with who you have in common, and end on the meetup card.
+
+## Git rules
+
+- Branch per feature, prefixed with your lane: `a/quiz-screens`, `b/hikerapi-import`, `c/invite-links`.
+- Commit small and often. One idea per commit, written as what it does: "Score mutual friends", not "updates".
+- Open a PR into `main` for every branch. Someone from another lane reviews it. Keep PRs under about 300 lines.
+- Never push straight to `main`, never force-push a shared branch.
+- Pull `main` before you start each day and before opening a PR.
+- Changes to `src/types/`, `src/lib/db.ts`, `src/lib/auth.ts` or `package.json` need all three to approve.
+
+## Rules for coding agents
+
+If you're an AI agent working in this repo (Claude Code reads this too, so a `CLAUDE.md` symlink points here):
+
+1. Ask which lane you're working in if the task doesn't say. Stay inside that lane's folders.
+2. Don't change `src/types/` or someone else's lane. If you need to, stop and say what you'd change and why.
+3. Build against `src/mocks/` until the real function exists. Don't stub another lane's code inside your own folder.
+4. AI calls are limited to the ElevenLabs agent and the single Claude rerank in matching. No other LLM calls. Use scoring code, lists and templates.
+5. Every scoring rule, every API limit and every exported function gets a Vitest test. Run `npm test` and `npm run lint` before you commit.
+6. Respect the social graph limits above. Any new HikerAPI or Apify call goes through the cache in `src/graph/`.
+7. Use the tokens and components in `src/lib/ui/`. No new colours, fonts or shadows without Lucas.
+8. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
+9. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
+10. Never show a member's last name, Instagram handle, exact location or phone number to the other squad before both sides say yes, and never their location or phone number at all.
+
+## Env vars
+
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+ELEVENLABS_API_KEY=
+ELEVENLABS_AGENT_ID=
+ELEVENLABS_WEBHOOK_SECRET=
+HIKERAPI_KEY=
+APIFY_TOKEN=
+ANTHROPIC_API_KEY=
+GOOGLE_PLACES_API_KEY=
+```
+
+## Open questions
+
+- Is the mascot still a goose? If so, each squad could show up as its own little flock, which fits the name.
+- Which city we seed for the demo.
+- Which ElevenLabs voice, and does the agent have a name and personality?
+- Do we allow squads of 2 and 4, or exactly 3?
