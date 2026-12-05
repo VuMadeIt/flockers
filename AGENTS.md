@@ -52,3 +52,85 @@ supabase/
 tests/
   e2e/             one full flow, shared
 ```
+
+## Contracts (write these first, together)
+
+These types and functions are how the three lanes talk to each other. We agree on them in the first hour and put them in `src/types/`. After that, each lane builds against the mocks in `src/mocks/` and we swap in the real thing when it's ready.
+
+```ts
+// src/types/index.ts
+export type Mode = "dating" | "friends" | "club";
+
+export interface Member {
+  id: string;
+  name: string;
+  age: number;
+  photoUrl: string;
+  interests: string[];          // from a fixed list, see src/lib/interests.ts
+  friendIds: string[];          // people they know on the app
+}
+
+export interface Squad {
+  id: string;
+  name: string;
+  mode: Mode;
+  city: string;
+  members: Member[];            // 2 to 4, usually 3
+  clubName?: string;            // only for mode "club"
+  availability: TimeSlot[];     // when the whole squad is free
+  status: "forming" | "ready" | "matched" | "paused";
+}
+
+export interface TimeSlot { start: string; end: string }   // ISO strings
+
+export interface Match {
+  id: string;
+  squadA: string;
+  squadB: string;
+  score: number;                // 0 to 100
+  reasons: string[];            // "You both like climbing", "2 mutual friends"
+  votes: Record<string, "yes" | "no">;   // memberId -> vote
+  status: "proposed" | "accepted" | "declined" | "expired";
+}
+
+export interface Meetup {
+  id: string;
+  matchId: string;
+  venue: { name: string; address: string; placeId: string; lat: number; lng: number };
+  activity: string;             // "Bouldering, then tacos next door"
+  startsAt: string;
+  confirmedBy: string[];        // memberIds
+  status: "planning" | "confirmed" | "done" | "cancelled";
+}
+```
+
+Functions each lane exposes to the others:
+
+| From | Function | Used by |
+|---|---|---|
+| A | `getSquad(id): Promise<Squad>` | B, C |
+| A | `getReadySquads(mode, city): Promise<Squad[]>` | B |
+| B | `scoreSquads(a: Squad, b: Squad): { score: number; reasons: string[] }` | B only, but keep it pure so it's easy to test |
+| B | `findMatchFor(squadId): Promise<Match \| null>` | A (squad home) |
+| B | `onMatchAccepted(match: Match)` calls C's `planMeetup` | C |
+| C | `planMeetup(match: Match): Promise<Meetup>` | B |
+| C | `getMeetup(id): Promise<Meetup>` | A, B (rating screen) |
+
+## How matching works (lane B, written down so A and C know what to expect)
+
+- Only squads with `status: "ready"`, the same `mode` and the same `city` can match.
+- Score out of 100:
+  - Shared interests across both squads: up to 50.
+  - Mutual friends: some overlap is good (people trust a group a friend knows), too much means they already know each other. 1 to 3 mutual friends scores best; 0 scores a little; more than 5, or any member already friends with someone on the other side in dating mode, scores 0 for that part. Up to 30.
+  - Overlapping free time: up to 20. No overlap at all means no match.
+- Club mode: one side has `clubName`, the other side doesn't. Two clubs don't get matched.
+- A squad sees one match at a time. A match goes through when a majority of each squad votes yes (2 of 3). Unanswered matches expire after 48 hours.
+- Never show a squad they've already met or passed on in the last 30 days.
+
+## How meetups work (lane C)
+
+- Venue: search Google Places near the midpoint of both squads, filtered by the activity type, open at the chosen time, rated 4.0 or higher. Cache results per city and category so we don't pay for the same search twice.
+- Activity: pick from a list in `src/meetups/activities.ts` keyed by shared interests and mode (dating leans to bars, cafes and games; friends leans to climbing, bowling, food; club leans to campus spots and casual food). Templates, not an LLM.
+- Time: first slot where both squads are free for at least 2 hours.
+- Both squads confirm, then the shared chat opens. Reminder the day before and 2 hours before.
+- Safety ships with v1: report and block on every person, and "share my meetup with a friend" which sends the venue and time to someone outside the app.
