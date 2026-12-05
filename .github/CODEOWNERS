@@ -1,28 +1,29 @@
-# Lane A: Lucas
-/app/(onboarding)/   @VuMadeIt
-/src/onboarding/     @VuMadeIt
-/agent/              @VuMadeIt
-/app/api/elevenlabs/ @VuMadeIt
-/src/lib/ui/         @VuMadeIt
-/public/sfx/         @VuMadeIt
+# Lucas
+/app/(onboarding)/    @VuMadeIt
+/src/onboarding/      @VuMadeIt
+/app/api/elevenlabs/  @VuMadeIt
+/agent/               @VuMadeIt
+/src/lib/ui/          @VuMadeIt
+/public/sfx/          @VuMadeIt
+/agents/lucas.md      @VuMadeIt
 
-# Lane B: Wajeeh
-/app/(match)/        @wajeeh-alam
-/src/graph/          @wajeeh-alam
-/src/matching/       @wajeeh-alam
-/app/api/graph/      @wajeeh-alam
+# Wajeeh
+/app/(squads)/        @wajeeh-alam
+/src/squads/          @wajeeh-alam
+/src/matching/        @wajeeh-alam
+/app/api/drop/        @wajeeh-alam
+/agents/wajeeh.md     @wajeeh-alam
 
-# Lane C: James
-/app/(invite)/       @jameshjs
-/app/(meetup)/       @jameshjs
-/src/invites/        @jameshjs
-/src/meetups/        @jameshjs
+# James
+/app/(meetup)/        @jameshjs
+/src/meetups/         @jameshjs
 /supabase/migrations/ @jameshjs
+/agents/james.md      @jameshjs
 
 # Shared: all three
-/src/types/          @VuMadeIt @wajeeh-alam @jameshjs
-/src/lib/db.ts       @VuMadeIt @wajeeh-alam @jameshjs
-/src/lib/auth.ts     @VuMadeIt @wajeeh-alam @jameshjs
-/app/layout.tsx      @VuMadeIt @wajeeh-alam @jameshjs
-/package.json        @VuMadeIt @wajeeh-alam @jameshjs
-/AGENTS.md           @VuMadeIt @wajeeh-alam @jameshjs
+/src/types/           @VuMadeIt @wajeeh-alam @jameshjs
+/src/lib/db.ts        @VuMadeIt @wajeeh-alam @jameshjs
+/src/lib/auth.ts      @VuMadeIt @wajeeh-alam @jameshjs
+/app/layout.tsx       @VuMadeIt @wajeeh-alam @jameshjs
+/package.json         @VuMadeIt @wajeeh-alam @jameshjs
+/AGENTS.md            @VuMadeIt @wajeeh-alam @jameshjs
