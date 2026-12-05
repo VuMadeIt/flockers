@@ -4,15 +4,18 @@ How we build Flockers (Squad Swap) with three people working at the same time. E
 
 ## The product in one paragraph
 
-A squad is 3 friends (2 to 4 allowed). A squad picks a mode: **dating**, **friends** or **club**. We match it with one other squad in the same mode and the same city, using shared interests and a small number of mutual friends. Both squads say yes, then the app picks a venue, an activity and a time, and both squads confirm. After the meetup everyone rates it, and that feeds back into matching.
+Works like trydateme: no long profile form. Each person takes a short quiz, then has a quick back-and-forth voice chat with our ElevenLabs agent, who asks follow-up questions like a friend setting you up would. The quiz and the call together become your profile.
+
+A squad is 3 friends (2 to 4 allowed). A squad picks a mode: **dating**, **friends** or **club**. We match it with one other squad in the same mode and the same city, using quiz answers, what people said on their call, shared interests and a small number of mutual friends. Both squads say yes, then the app picks a venue, an activity and a time, and both squads confirm. After the meetup everyone rates it, and that feeds back into matching.
 
 ## Stack (default, change it on day 1 if we agree)
 
 - Next.js (App Router) + TypeScript, deployed on Vercel
 - Supabase: Postgres, auth (email magic link), storage for photos, realtime for the squad chat
+- ElevenLabs Agents (Conversational AI) for the voice chat, using the `@elevenlabs/react` SDK in the browser
 - Google Places API for venues
 - Vitest for unit tests, Playwright for one end-to-end happy path
-- No LLM calls in matching. Matching is plain scoring code so it's cheap, fast and easy to explain.
+- The ElevenLabs agent is the only AI in the app. Turning a call into profile fields uses the agent's built-in data collection, not a second LLM call. Matching is plain scoring code so it's cheap, fast and easy to explain.
 
 ## Who owns what
 
@@ -20,8 +23,8 @@ Each person owns one lane. You can read anything, but only change files in your 
 
 | Lane | Owner | Owns | Folders |
 |---|---|---|---|
-| A. Squads | Person A | Sign up, profiles, interests, friends, creating a squad, inviting friends, the squad home screen | `app/(squads)/`, `src/squads/`, `supabase/migrations/` |
-| B. Matching | Person B | The matching pool, scoring, picking who to show, the match card, accept/pass, rating after a meetup | `app/(match)/`, `src/matching/` |
+| A. Onboarding | Person A | Sign up, the quiz, the ElevenLabs voice agent (prompt, voice, data collection fields), the post-call webhook, the profile screen | `app/(onboarding)/`, `src/onboarding/`, `agent/` |
+| B. Squads + Matching | Person B | Creating a squad, inviting friends, the squad home screen, the matching pool, scoring, the match card, voting, rating after a meetup | `app/(squads)/`, `app/(match)/`, `src/squads/`, `src/matching/`, `supabase/migrations/` |
 | C. Meetups | Person C | Picking a venue, activity and time, confirming, the shared chat, reminders, safety (report, block, share location with a friend) | `app/(meetup)/`, `src/meetups/` |
 
 Shared, changed only by a PR that all three approve:
@@ -30,25 +33,28 @@ Shared, changed only by a PR that all three approve:
 - `src/lib/` (db client, auth helpers, UI primitives)
 - `app/layout.tsx`, global styles, `package.json`
 
-Person A owns the database schema. B and C send their table changes to A as a migration in a PR, so we never have two migrations fighting.
+Person B owns the database schema. A and C send their table changes to B as a migration in a PR, so we never have two migrations fighting.
 
 ## Repo layout
 
 ```
 app/
-  (squads)/        A: /signup, /profile, /squad/new, /squad/[id], /invite/[code]
+  (onboarding)/    A: /signup, /quiz, /call, /profile
+  (squads)/        B: /squad/new, /squad/[id], /invite/[code]
   (match)/         B: /match, /match/[id], /rate/[meetupId]
   (meetup)/        C: /meetup/[id], /meetup/[id]/chat
   layout.tsx       shared
 src/
   types/           shared contracts, see below
   lib/             shared db client, auth, ui
-  squads/          A
+  onboarding/      A: quiz questions, call handling, profile building
+  squads/          B
   matching/        B
   meetups/         C
   mocks/           fake squads, matches and meetups so nobody waits on anybody
+agent/             A: the ElevenLabs agent's system prompt, first message and data collection fields, checked in
 supabase/
-  migrations/      A
+  migrations/      B
 tests/
   e2e/             one full flow, shared
 ```
