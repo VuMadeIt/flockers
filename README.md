@@ -2,7 +2,7 @@
 
 Squad Swap: instead of one person meeting one person, two friend groups meet each other.
 
-Three friends sign up as a squad. The app finds another squad that fits (shared interests, a few mutual friends), then picks a venue and something to do together. Meeting new people is a lot less awkward with your friends next to you.
+Three friends sign up as a squad. Each person takes a quiz and has a quick chat with our ElevenLabs agent, by voice or by text. Once a week, every squad gets matched with a squad that fits: same answers where it matters, shared interests, a friend or two in common. The app picks a venue and something to do together, and a group chat opens. Meeting new people is a lot less awkward with your friends next to you.
 
 It works for three things:
 
@@ -10,4 +10,4 @@ It works for three things:
 - **Friends**: two groups who'd probably get along.
 - **Clubs**: a club sends a squad to meet people who might want to join.
 
-How the work is split between the three of us, and the rules for anyone (or any coding agent) working in this repo, are in [AGENTS.md](AGENTS.md).
+Built by Lucas ([@VuMadeIt](https://github.com/VuMadeIt)), Wajeeh ([@wajeeh-alam](https://github.com/wajeeh-alam)) and James ([@jameshjs](https://github.com/jameshjs)). Shared rules are in [AGENTS.md](AGENTS.md), and each person's work is in [agents/](agents/).
