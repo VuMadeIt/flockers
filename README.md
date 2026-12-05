@@ -2,7 +2,7 @@
 
 Squad Swap: instead of one person meeting one person, two friend groups meet each other.
 
-Three friends sign up as a squad. The app finds another squad that fits (shared interests, a few mutual friends), then picks a venue and something to do together. Meeting new people is a lot less awkward with your friends next to you.
+Everyone starts with a short quiz, then has a quick voice chat with our ElevenLabs agent instead of filling out a profile. Three friends sign up as a squad. The app finds another squad that fits (shared interests, a few mutual friends), then picks a venue and something to do together. Meeting new people is a lot less awkward with your friends next to you.
 
 It works for three things:
 
