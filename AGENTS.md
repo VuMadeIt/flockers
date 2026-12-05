@@ -134,3 +134,52 @@ Functions each lane exposes to the others:
 - Time: first slot where both squads are free for at least 2 hours.
 - Both squads confirm, then the shared chat opens. Reminder the day before and 2 hours before.
 - Safety ships with v1: report and block on every person, and "share my meetup with a friend" which sends the venue and time to someone outside the app.
+
+## Plan
+
+| Step | A. Squads | B. Matching | C. Meetups |
+|---|---|---|---|
+| 0. Together (first hour) | Next.js + Supabase scaffold, auth | Write `src/types/` and `src/mocks/` | Interest list, activity list, design tokens |
+| 1. Build against mocks | Sign up, profile, create squad, invite link, squad home | `scoreSquads` with tests, pool query, match card, voting | Venue search + cache, time picker, confirm screen |
+| 2. Wire up | Real squads in the db, `getReadySquads` | Real pool, `onMatchAccepted` calls `planMeetup` | Chat, reminders, report/block |
+| 3. Demo | Seed 10 fake squads in one city | Rating after a meetup feeds the score | Share-with-a-friend, polish |
+
+Demo flow we test end to end: three friends sign up, form a squad, get a match, 2 of 3 vote yes on both sides, a venue and time show up, both squads confirm, chat opens.
+
+## Git rules
+
+- Branch per feature, prefixed with your lane: `a/invite-link`, `b/score-interests`, `c/venue-search`.
+- Commit small and often. One idea per commit, written as what it does: "Score mutual friends", not "updates".
+- Open a PR into `main` for every branch. Someone from another lane reviews it. Keep PRs under about 300 lines.
+- Never push straight to `main`, never force-push a shared branch.
+- Pull `main` before you start each day and before opening a PR.
+- Changes to `src/types/`, `src/lib/` or `package.json` need all three to approve.
+
+## Rules for coding agents
+
+If you're an AI agent working in this repo:
+
+1. Ask which lane you're working in if the task doesn't say. Stay inside that lane's folders.
+2. Don't change `src/types/` or someone else's lane. If you need to, stop and say what you'd change and why.
+3. Build against `src/mocks/` until the real function exists. Don't stub another lane's code inside your own folder.
+4. No LLM calls in matching or venue picking. Use scoring code, lists and templates.
+5. Every scoring rule and every exported function gets a Vitest test. Run `npm test` and `npm run lint` before you commit.
+6. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
+7. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
+8. Never show a member's last name, exact location or phone number to the other squad.
+
+## Env vars
+
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+GOOGLE_PLACES_API_KEY=
+```
+
+## Open questions
+
+- Names and GitHub handles for Person A, B and C.
+- Web only, or do we want a mobile app (Expo) later?
+- Which city we seed for the demo.
+- Do we allow squads of 2 and 4, or exactly 3?
