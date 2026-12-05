@@ -43,6 +43,7 @@ app/
   (squads)/        B: /squad/new, /squad/[id], /invite/[code]
   (match)/         B: /match, /match/[id], /rate/[meetupId]
   (meetup)/        C: /meetup/[id], /meetup/[id]/chat
+  api/elevenlabs/  A: signed-url/ (starts a call), webhook/ (post-call results)
   layout.tsx       shared
 src/
   types/           shared contracts, see below
@@ -74,6 +75,19 @@ export interface Member {
   photoUrl: string;
   interests: string[];          // from a fixed list, see src/lib/interests.ts
   friendIds: string[];          // people they know on the app
+  quiz: QuizAnswers;
+  call?: CallProfile;           // missing until they've done the voice chat
+}
+
+export type QuizAnswers = Record<string, string>;   // questionId -> optionId, questions in src/onboarding/quiz.ts
+
+export interface CallProfile {
+  conversationId: string;       // ElevenLabs conversation id
+  interests: string[];          // mapped onto the same fixed interest list
+  vibe: "chill" | "loud" | "mix";
+  idealHangout: string;         // "Board games and a cheap dinner"
+  dealbreakers: string[];
+  approvedByMember: boolean;    // they saw "here's what we heard" and said it's right
 }
 
 export interface Squad {
@@ -114,21 +128,40 @@ Functions each lane exposes to the others:
 
 | From | Function | Used by |
 |---|---|---|
-| A | `getSquad(id): Promise<Squad>` | B, C |
-| A | `getReadySquads(mode, city): Promise<Squad[]>` | B |
+| A | `getMember(id): Promise<Member>` | B, C |
+| A | `isOnboarded(memberId): Promise<boolean>` (quiz done and call approved) | B (a squad is only `ready` when everyone is onboarded) |
+| B | `getSquad(id): Promise<Squad>` | A, C |
+| B | `getReadySquads(mode, city): Promise<Squad[]>` | B |
 | B | `scoreSquads(a: Squad, b: Squad): { score: number; reasons: string[] }` | B only, but keep it pure so it's easy to test |
-| B | `findMatchFor(squadId): Promise<Match \| null>` | A (squad home) |
+| B | `findMatchFor(squadId): Promise<Match \| null>` | B (squad home) |
 | B | `onMatchAccepted(match: Match)` calls C's `planMeetup` | C |
 | C | `planMeetup(match: Match): Promise<Meetup>` | B |
 | C | `getMeetup(id): Promise<Meetup>` | A, B (rating screen) |
+
+## How onboarding works (lane A)
+
+1. **Quiz.** About 10 quick this-or-that questions, one per screen, tap to answer ("Night in or night out?", "Plan everything or wing it?"). Takes under a minute. Answers are saved as `QuizAnswers`.
+2. **Voice chat.** The member taps the mic and talks with our ElevenLabs agent for 2 to 3 minutes. It already knows their name and quiz answers (passed in as dynamic variables) so it doesn't repeat them. It asks follow-ups the quiz can't: what a good night out looks like, what they're into lately, what they'd hate. Short turns, casual, lets them interrupt.
+3. **Here's what we heard.** After the call, the post-call webhook gives us the agent's data collection results. We map them onto `CallProfile`, show them back as a few chips and one line, and the member fixes anything wrong before it counts.
+
+Notes for whoever builds it:
+
+- The browser never sees our API key. `app/api/elevenlabs/signed-url` asks ElevenLabs for a signed URL for our agent, and the client starts the session with it via `useConversation` from `@elevenlabs/react`.
+- Verify the webhook signature with `ELEVENLABS_WEBHOOK_SECRET` before trusting anything in it.
+- Set the agent's max call length to 3 minutes and the turn timeout low so calls stay cheap.
+- The agent's prompt, first message and data collection fields live in `agent/` as plain files so we can review changes in PRs. Whoever changes the agent in the ElevenLabs dashboard updates these files in the same PR.
+- Keep the transcript only for the member themselves. The other squad sees chips, never the transcript or audio.
+- Always offer a "type instead" fallback for people who can't talk out loud right now.
 
 ## How matching works (lane B, written down so A and C know what to expect)
 
 - Only squads with `status: "ready"`, the same `mode` and the same `city` can match.
 - Score out of 100:
-  - Shared interests across both squads: up to 50.
-  - Mutual friends: some overlap is good (people trust a group a friend knows), too much means they already know each other. 1 to 3 mutual friends scores best; 0 scores a little; more than 5, or any member already friends with someone on the other side in dating mode, scores 0 for that part. Up to 30.
+  - Shared interests across both squads (from the quiz and the call): up to 30.
+  - Quiz answers: how often members on each side picked the same option, plus `vibe` from the call. Up to 25.
+  - Mutual friends: some overlap is good (people trust a group a friend knows), too much means they already know each other. 1 to 3 mutual friends scores best; 0 scores a little; more than 5, or any member already friends with someone on the other side in dating mode, scores 0 for that part. Up to 25.
   - Overlapping free time: up to 20. No overlap at all means no match.
+  - Any `dealbreakers` hit on the other side removes the match.
 - Club mode: one side has `clubName`, the other side doesn't. Two clubs don't get matched.
 - A squad sees one match at a time. A match goes through when a majority of each squad votes yes (2 of 3). Unanswered matches expire after 48 hours.
 - Never show a squad they've already met or passed on in the last 30 days.
@@ -143,18 +176,18 @@ Functions each lane exposes to the others:
 
 ## Plan
 
-| Step | A. Squads | B. Matching | C. Meetups |
+| Step | A. Onboarding | B. Squads + Matching | C. Meetups |
 |---|---|---|---|
-| 0. Together (first hour) | Next.js + Supabase scaffold, auth | Write `src/types/` and `src/mocks/` | Interest list, activity list, design tokens |
-| 1. Build against mocks | Sign up, profile, create squad, invite link, squad home | `scoreSquads` with tests, pool query, match card, voting | Venue search + cache, time picker, confirm screen |
-| 2. Wire up | Real squads in the db, `getReadySquads` | Real pool, `onMatchAccepted` calls `planMeetup` | Chat, reminders, report/block |
-| 3. Demo | Seed 10 fake squads in one city | Rating after a meetup feeds the score | Share-with-a-friend, polish |
+| 0. Together (first hour) | Next.js + Supabase scaffold, auth | Write `src/types/`, `src/mocks/`, first migration | Interest list, activity list, design tokens |
+| 1. Build against mocks | Quiz screens, ElevenLabs agent set up in the dashboard, call screen with signed URL | Create squad, invite link, squad home, `scoreSquads` with tests | Venue search + cache, time picker, confirm screen |
+| 2. Wire up | Post-call webhook, "here's what we heard" screen, `isOnboarded` | Real pool, match card, voting, `onMatchAccepted` calls `planMeetup` | Chat, reminders, report/block |
+| 3. Demo | Tune the agent's prompt and voice, type-instead fallback | Seed 10 fake squads in one city, rating feeds the score | Share-with-a-friend, polish |
 
-Demo flow we test end to end: three friends sign up, form a squad, get a match, 2 of 3 vote yes on both sides, a venue and time show up, both squads confirm, chat opens.
+Demo flow we test end to end: three friends sign up, each does the quiz and a voice chat, they form a squad, get a match, 2 of 3 vote yes on both sides, a venue and time show up, both squads confirm, chat opens.
 
 ## Git rules
 
-- Branch per feature, prefixed with your lane: `a/invite-link`, `b/score-interests`, `c/venue-search`.
+- Branch per feature, prefixed with your lane: `a/quiz-screens`, `b/score-interests`, `c/venue-search`.
 - Commit small and often. One idea per commit, written as what it does: "Score mutual friends", not "updates".
 - Open a PR into `main` for every branch. Someone from another lane reviews it. Keep PRs under about 300 lines.
 - Never push straight to `main`, never force-push a shared branch.
@@ -168,7 +201,7 @@ If you're an AI agent working in this repo:
 1. Ask which lane you're working in if the task doesn't say. Stay inside that lane's folders.
 2. Don't change `src/types/` or someone else's lane. If you need to, stop and say what you'd change and why.
 3. Build against `src/mocks/` until the real function exists. Don't stub another lane's code inside your own folder.
-4. No LLM calls in matching or venue picking. Use scoring code, lists and templates.
+4. The ElevenLabs agent is the only AI. No other LLM calls, especially not in matching or venue picking. Use scoring code, lists and templates.
 5. Every scoring rule and every exported function gets a Vitest test. Run `npm test` and `npm run lint` before you commit.
 6. Secrets go in `.env.local` (never committed). Add any new variable name to `.env.example`.
 7. Copy in the app should sound like a person wrote it. Short, casual, no "Unlock", "Seamless", "Elevate" or emoji walls.
@@ -181,6 +214,9 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 GOOGLE_PLACES_API_KEY=
+ELEVENLABS_API_KEY=
+ELEVENLABS_AGENT_ID=
+ELEVENLABS_WEBHOOK_SECRET=
 ```
 
 ## Open questions
@@ -188,4 +224,5 @@ GOOGLE_PLACES_API_KEY=
 - Names and GitHub handles for Person A, B and C.
 - Web only, or do we want a mobile app (Expo) later?
 - Which city we seed for the demo.
+- Which ElevenLabs voice, and does the agent have a name and personality?
 - Do we allow squads of 2 and 4, or exactly 3?
