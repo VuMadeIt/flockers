@@ -17,6 +17,16 @@ A squad is 3 friends (2 to 4 allowed). A squad picks a mode: **dating**, **frien
 - Vitest for unit tests, Playwright for one end-to-end happy path
 - The ElevenLabs agent is the only AI in the app. Turning a call into profile fields uses the agent's built-in data collection, not a second LLM call. Matching is plain scoring code so it's cheap, fast and easy to explain.
 
+## Team
+
+| Person | GitHub | Lane |
+|---|---|---|
+| Lucas | [@VuMadeIt](https://github.com/VuMadeIt) | pick on day 1 |
+| Wajeeh | [@wajeeh-alam](https://github.com/wajeeh-alam) | pick on day 1 |
+| James | [@jameshjs](https://github.com/jameshjs) | pick on day 1 |
+
+Once lanes are picked, replace "pick on day 1" with A, B or C and add a `CODEOWNERS` line per lane folder.
+
 ## Who owns what
 
 Each person owns one lane. You can read anything, but only change files in your own lane. If you need something changed in someone else's lane, ask them or open a PR and tag them.
@@ -221,7 +231,7 @@ ELEVENLABS_WEBHOOK_SECRET=
 
 ## Open questions
 
-- Names and GitHub handles for Person A, B and C.
+- Who takes lane A, B and C.
 - Web only, or do we want a mobile app (Expo) later?
 - Which city we seed for the demo.
 - Which ElevenLabs voice, and does the agent have a name and personality?
