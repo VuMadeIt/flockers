@@ -167,3 +167,59 @@ Functions each lane exposes to the others:
 | C | `createInvite(squadId): Promise<{ url: string }>` | A (squad screen) |
 | C | `planMeetup(match: Match): Promise<Meetup>` | B |
 | C | `getMeetup(id): Promise<Meetup>` | A, B (rating screen) |
+
+## How onboarding works (lane A)
+
+1. **Join.** You either start a squad or open a friend's invite link (lane C). The link works before you have an account, so nobody has to download anything.
+2. **Quiz.** About 10 quick this-or-that questions, one per screen, tap to answer ("Night in or night out?", "Plan everything or wing it?"). Under a minute.
+3. **Voice chat.** Tap the mic and talk with our ElevenLabs agent for 2 to 3 minutes. It already knows your name and quiz answers (passed in as dynamic variables), so it doesn't repeat them. It asks what the quiz can't: what a good night out looks like, what you're into lately, what you'd hate. Short turns, casual, and you can interrupt it.
+4. **Here's what we heard.** The post-call webhook gives us the agent's data collection results. We turn them into a `CallProfile`, show it back as a few chips and one line, and you fix anything wrong before it counts.
+5. **Connect Instagram** (lane B), then pick a mode and you're in the pool.
+
+Notes:
+
+- The browser never sees our API key. `app/api/elevenlabs/signed-url` gets a signed URL for our agent, and the client starts the session with it through `useConversation`.
+- Check the webhook signature with `ELEVENLABS_WEBHOOK_SECRET` before trusting anything in it.
+- Max call length is 3 minutes, to keep costs down.
+- The agent's prompt, first message and data collection fields live in `agent/` as plain files. If you change the agent in the ElevenLabs dashboard, update these files in the same PR.
+- Only the member can see their own transcript. The other squad sees chips, never the transcript or audio.
+- Always offer "type instead" for people who can't talk out loud right now.
+
+## How the social graph works (lane B)
+
+The point is to only match squads that are connected through people they already know.
+
+1. A member enters their Instagram handle. HikerAPI pulls their followers and following. Mutual follows are "people you might know".
+2. They tick which of those they actually know. Only ticked people become `confirmed_friend` edges. A mutual follow alone is a guess.
+3. Two squads are connected if any member of one has a confirmed friend or mutual follow on the other side, or if they share a friend in common. Never go further than 2 steps (friend of a friend).
+4. If someone's account is private or the data comes back thin, fall back to Apify, then to friends they add by hand.
+
+Limits, so a demo doesn't cost us a fortune:
+
+- At most 3 friends' networks explored per member, picked by how well they overlap with the squad's interests.
+- Cache every Instagram response for 24 hours in Supabase. Never fetch the same account twice in a day.
+- Seed the demo with cached data from the three of us and a few friends who said yes. The live demo never depends on a fresh API call.
+- Only use public data, only for people who connected their own account or who are 1 step from someone who did. Don't guess anything sensitive (religion, health, sexuality) from posts. Delete someone's data when they ask.
+- The other squad never sees anyone's Instagram handle until both squads say yes.
+
+## How matching works (lane B)
+
+- Only squads with `status: "ready"`, the same `mode`, the same `city`, and at least one friend in common can match. No total strangers.
+- Score out of 100:
+  - Shared interests across both squads (from the quiz and the call): up to 30.
+  - Quiz answers: how often members on each side picked the same option, plus `vibe` from the call. Up to 25.
+  - Mutual friends: 1 to 3 in common scores best. More than 5 means they basically know each other already. In dating mode, skip any pair where someone is already a confirmed friend of someone on the other side. Up to 25.
+  - Overlapping free time: up to 20. No overlap at all means no match.
+  - Any `dealbreakers` hit on the other side removes the match.
+- Take the top 5 by score and send them to Claude once, with the scores, interests and call chips. It picks the best one and writes one casual line on why ("You're all climbers and Sam knows both of you"). Cache that per squad pair. If the call fails, use the top score and a template line.
+- Club mode: one side has `clubName`, the other side doesn't. Two clubs don't get matched.
+- A squad sees one match at a time. A match goes through when a majority of each squad votes yes (2 of 3). Unanswered matches expire after 48 hours.
+- Never show a squad they've already met or passed on in the last 30 days.
+
+## How meetups work (lane C)
+
+- Venue: search Google Places near the midpoint of both squads, filtered by the activity type, open at the chosen time, rated 4.0 or higher. Cache results per city and category.
+- Activity: pick from a list in `src/meetups/activities.ts` keyed by shared interests and mode (dating leans to bars, cafes and games; friends leans to climbing, bowling, food; club leans to campus spots and casual food). No LLM.
+- Time: first slot where both squads are free for at least 2 hours.
+- Both squads confirm, then the shared chat opens with the mutual friends shown at the top. Reminder the day before and 2 hours before.
+- Safety ships with v1: report and block on every person, and "share my meetup with a friend" which sends the venue and time to someone outside the app.
