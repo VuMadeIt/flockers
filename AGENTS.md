@@ -5,7 +5,7 @@ Shared rules for building Flockers (Squad Swap) with three people at the same ti
 | Person | GitHub | Their file | Builds |
 |---|---|---|---|
 | Lucas | [@VuMadeIt](https://github.com/VuMadeIt) | [agents/lucas.md](agents/lucas.md) | The quiz, the ElevenLabs chat, the look (UI kit, lighting, sound) |
-| Wajeeh | [@wajeeh-alam](https://github.com/wajeeh-alam) | [agents/wajeeh.md](agents/wajeeh.md) | Squads, invites, matching, the weekly drop, voting |
+| Wajeeh | [@wajeeh-alam](https://github.com/wajeeh-alam) | [agents/wajeeh.md](agents/wajeeh.md) | Squads, invites, matching, voting |
 | James | [@jameshjs](https://github.com/jameshjs) | [agents/james.md](agents/james.md) | Auth, database, meetups (venue, activity, time), group chat, safety |
 
 To start your agent: "Read AGENTS.md and agents/<your name>.md, then do the next unchecked task."
@@ -16,12 +16,12 @@ Instead of one person meeting one person, two friend groups meet each other. Thr
 
 What we match on, in order of weight:
 
-1. **The quiz**, Date Drop style. Each person answers questions, says which answers they'd be happy with from someone else, and how much each one matters.
+1. **The quiz.** Each person answers questions, says which answers they'd be happy with from someone else, and how much each one matters.
 2. **The ElevenLabs chat.** A 2 to 3 minute back-and-forth with our agent, by voice or by typing. It picks up what a quiz can't: interests, vibe, ideal hangout, dealbreakers.
 3. **Overlapping social circles.** A friend or two in common inside the app is a small bonus.
 4. **Free time.** Both squads need a shared evening, or there's no match.
 
-Matches drop once a week, like Date Drop. Every squad in the pool gets its one match at the same time.
+Squads can look for a match whenever they want. Tap "Find a squad" and you get the best fit that's free right now.
 
 ## Stack
 
@@ -53,7 +53,7 @@ app/
   (squads)/        Wajeeh: /squad/new, /squad/[id], /i/[code] (join from invite), /match, /match/[id]
   (meetup)/        James: /signup, /meetup/[id], /meetup/[id]/chat, /rate/[meetupId]
   api/elevenlabs/  Lucas: signed-url/, webhook/
-  api/drop/        Wajeeh: runs the weekly match drop
+  api/match/       Wajeeh: finds the best squad for you right now
   layout.tsx       shared
 src/
   types/           shared contracts
@@ -119,7 +119,6 @@ export interface TimeSlot { start: string; end: string }   // ISO strings
 
 export interface Match {
   id: string;
-  dropId: string;               // which weekly drop it came from
   squadA: string;
   squadB: string;
   score: number;                // 0 to 100
@@ -149,9 +148,9 @@ Functions each person exposes:
 | Wajeeh | `getCurrentMatch(squadId): Promise<Match \| null>` | Lucas (squad home), James |
 | Wajeeh | calls `planMeetup(match)` when a match is accepted | James |
 | James | `planMeetup(match: Match): Promise<Meetup>` | Wajeeh |
-| James | `getMeetup(id): Promise<Meetup>` | Wajeeh (rating feeds next drop) |
+| James | `getMeetup(id): Promise<Meetup>` | Wajeeh (ratings feed future matches) |
 
-The full flow we demo: three friends join from one invite link, each does the quiz and the chat, the drop runs, they get a squad, 2 of 3 vote yes on both sides, a venue, activity and time show up, both squads confirm, the group chat opens.
+The full flow we demo: three friends join from one invite link, each does the quiz and the chat, they tap "Find a squad" and get one, 2 of 3 vote yes on both sides, a venue, activity and time show up, both squads confirm, the group chat opens.
 
 ## Look and feel (Lucas sets it, everyone follows it)
 
@@ -227,5 +226,4 @@ GOOGLE_PLACES_API_KEY=
 
 - Which city we seed for the demo.
 - Which ElevenLabs voice, and does the agent have a name and personality?
-- Which day and time the weekly drop goes out.
 - Do we allow squads of 2 and 4, or exactly 3?

@@ -16,7 +16,7 @@ Read [AGENTS.md](../AGENTS.md) first. This file is everything Lucas (and Lucas's
 
 - Wajeeh's `getSquad` and `getCurrentMatch` for the squad home screen (use `src/mocks/` until they exist)
 
-## The quiz (Date Drop style)
+## The quiz
 
 - About 30 questions, mixing values ("Would you date someone who doesn't want kids?"), habits ("Early bird or night owl?") and fun ones ("Pineapple on pizza?"). Questions live in `src/onboarding/quiz.ts` so Wajeeh can read the ids.
 - Every question has three parts on one screen: your answer, which answers you'd be fine with from someone else, and how much it matters (doesn't matter, a little, somewhat, a lot). Saved as `QuizAnswer[]`.

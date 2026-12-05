@@ -1,10 +1,10 @@
-# Wajeeh: squads, invites, matching, the weekly drop
+# Wajeeh: squads, invites, matching, voting
 
 Read [AGENTS.md](../AGENTS.md) first. This file is everything Wajeeh (and Wajeeh's coding agent) builds.
 
 ## You own
 
-`app/(squads)/`, `src/squads/`, `src/matching/`, `app/api/drop/`
+`app/(squads)/`, `src/squads/`, `src/matching/`, `app/api/match/`
 
 ## You give the others
 
@@ -29,19 +29,19 @@ Read [AGENTS.md](../AGENTS.md) first. This file is everything Wajeeh (and Wajeeh
 
 Score out of 100:
 
-- **Quiz, up to 55.** For each pair of people across the two squads, Date Drop style: for every question both answered, did each person's answer land in what the other would accept, weighted by how much each said it matters. Combine both directions with a geometric mean. In dating mode, use the best one-to-one pairing between the squads. In friends and club mode, use the average of all pairs.
+- **Quiz, up to 55.** For each pair of people across the two squads: for every question both answered, did each person's answer land in what the other would accept, weighted by how much each said it matters. Combine both directions with a geometric mean. In dating mode, use the best one-to-one pairing between the squads. In friends and club mode, use the average of all pairs.
 - **Chat profile, up to 30.** Shared interests across the squads, matching `vibe`, and how close the `idealHangout` lines are (keyword overlap, no LLM).
 - **Social circles, up to 10.** 1 to 3 friends in common is best, 0 is fine, more than 5 means they already know each other. In dating mode, skip pairs where someone is already friends with someone on the other side.
 - **Free time, up to 5,** and no shared evening at all means no match.
 - Any `dealbreakers` hit on the other side removes the pairing.
 - `reasons` are 2 or 3 short template lines from the biggest contributors ("You all said Sunday brunch is sacred").
 
-## The weekly drop
+## Finding a match (anytime)
 
-- Once a week (day and time in the open questions), `app/api/drop` takes every `ready` squad per mode and city and pairs them so the total score is as high as possible. Greedy is fine: best pair first, remove both, repeat.
+- No schedule. When a `ready` squad taps "Find a squad", `app/api/match` scores it against every other `ready` squad in the same mode and city that doesn't already have an open match, and proposes the best one to both squads.
+- A squad has at most one open match at a time. If nobody fits yet, say so and try again automatically when a new squad turns `ready`.
 - Club mode: one side has `clubName`, the other doesn't. Two clubs never match.
 - Never pair squads that met or passed on each other in the last 30 days.
-- Add an admin "drop now" button for the demo.
 
 ## Voting
 
@@ -57,7 +57,7 @@ Score out of 100:
 - [ ] Invite links and join-from-link flow
 - [ ] Friends from invites and add-by-username
 - [ ] `scoreSquads` with tests for every rule above
-- [ ] Weekly drop job and "drop now" button
+- [ ] "Find a squad" route in `app/api/match`
 - [ ] Match card and voting
 - [ ] Call `planMeetup` on accept
 - [ ] Feed ratings back into scoring
